@@ -116,7 +116,7 @@ body.open .loot{display:none}
 .tile.lock{grid-column:span 2;color:var(--mute)}
 .tile.lock i{color:inherit;background-color:transparent}
 .tile.lock svg{width:20px;height:20px}
-.shot{display:block;height:min(34dvh,340px);width:auto;max-width:100%;justify-self:center;border-radius:12px;-webkit-touch-callout:default}
+.shot{display:block;height:min(23dvh,240px);width:auto;max-width:100%;justify-self:center;border-radius:12px;-webkit-touch-callout:default}
 .sealed{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:rgba(255,201,94,.16);border:1px solid var(--gold)}
 .sealed svg{display:block;width:34px;height:38px}
 .sealed b{display:block;color:var(--gold)}
@@ -131,6 +131,9 @@ body.open .loot{display:none}
 .seal .sm{color:var(--mute);font-size:14px}
 .seal .code{display:block;font:700 22px/1.3 ui-monospace,Consolas,monospace;letter-spacing:.04em;padding:12px;border-radius:12px;background:#fff;color:#111;border:2px solid #111;user-select:all;-webkit-user-select:all}
 @media(max-height:480px){.tiles{grid-template-columns:repeat(5,1fr)}}
+.full{position:fixed;inset:0;z-index:99;width:100%;height:100%;border:0;border-radius:0;padding:0;background:#080d26;display:grid;place-items:center}
+.full img{grid-area:1/1;width:100%;height:100%;object-fit:contain;-webkit-touch-callout:default}
+.full span{grid-area:1/1;align-self:end;margin-bottom:28px;padding:10px 16px;border-radius:12px;background:rgba(8,13,38,.88);color:#fff;font-size:16px}
 </style>
 <script>DATA_URL="island-data.json?v=c198c21f";LOOT_URL="data/treasures.json?v=fce1697d"</script>
 </head>
@@ -171,8 +174,8 @@ body.open .loot{display:none}
 
 <div class="loading" id="loading"><div><b>جزيرة الـ 1000 مسافر</b><span id="loadMsg">عم ننصب الخيام…</span></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
-<script src="scene.js?v=7d3d9167" defer></script>
+<script src="scene.js?v=3f58c37c" defer></script>
 <script src="treasures.js?v=46bc47c1" defer></script>
-<script src="tent-style.js?v=d58d5fcf" defer></script>
+<script src="tent-style.js?v=6876be7e" defer></script>
 </body>
 </html>

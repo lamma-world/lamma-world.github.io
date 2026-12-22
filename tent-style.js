@@ -10,8 +10,10 @@ box.wear = {cloth:box.wear.cloth || null, add:Array.isArray(box.wear.add) ? box.
 let now = null; const official = it => (A.T().looks || []).filter(q => q.it === it);
 function strip(){ if (!now) return; for (const q of official(now.it)) q.g.visible = true; now.free(); now = null; }
 const tentOf = n => n && A.T().items.find(it => A.uniq(it.t.name) === n);
+let guest = null;      // صورة جاية من رابط (?pic=) انفتح بمتصفح تاني: بتنعرض وبس، وما بتنحفظ بكنوز الزائر
 function dress(){
-  strip(); const it = tentOf(box.me), w = box.wear, on = k => w.add.includes(k) && loot.has(k), cloth = w.cloth && loot.has(w.cloth) ? w.cloth : null; if (!it || !cloth && !ADDS.some(on)) return;
+  const src = guest || box, has = k => !!guest || loot.has(k);
+  strip(); const it = tentOf(src.me), w = src.wear, on = k => w.add.includes(k) && has(k), cloth = w.cloth && has(w.cloth) ? w.cloth : null; if (!it || !cloth && !ADDS.some(on)) return;
   now = A.makeLook(it, cloth, ADDS.filter(on)); for (const q of official(it)) q.g.visible = false; const g = now.g;
   scene.add(g); A.renderer.shadowMap.needsUpdate = true;
 }
@@ -30,7 +32,7 @@ A.hook('tick', (dt, wall) => {
   A.focus = busy; if (busy) A.halo.visible = false; if (!now) return; now.g.visible = camera.position.distanceTo(now.pos) < 90;
   now.tick(wall);
 });
-A.hook('close', () => { busy = false; palmsOff(); });
+A.hook('close', () => { busy = false; palmsOff(); if (guest){ guest = null; dress(); } });
 
 /* ---------- الواجهة ---------- */
 const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1.500v11h-13V10zm2.500 0h5V7a2.500 2.500 0 0 0-5 0z" fill="currentColor"/></svg>', HUNT = 'ابحث بالجزيرة لتفتحه!';
@@ -71,15 +73,34 @@ function card(it){
   const [c, x] = shot(it), F = (w, s) => `${w} ${s}px "Readex Pro", "Segoe UI", sans-serif`; let g = x.createLinearGradient(0, 0, 0, 620); g.addColorStop(0, 'rgba(8,13,38,.88)'); g.addColorStop(1, 'rgba(8,13,38,0)'); x.fillStyle = g; x.fillRect(0, 0, 1080, 620); g = x.createLinearGradient(0, 1300, 0, 1920); g.addColorStop(0, 'rgba(8,13,38,0)'); g.addColorStop(1, 'rgba(8,13,38,.92)'); x.fillStyle = g; x.fillRect(0, 1300, 1080, 620);
   x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl'; x.fillStyle = '#ffc95e'; x.font = '700 84px "El Messiri", serif'; x.fillText('جزيرة الـ 1000 مسافر', 540, 270); x.fillStyle = '#f4f1ea'; x.font = F(600, 46); x.fillText(it.beach ? 'هاي خيمتي عالشط' : 'هاي خيمتي فوق الجبل', 540, 372);
   x.direction = 'ltr'; x.font = F(700, 62); const n = '\u2066' + it.t.name + '\u2069', k = Math.min(1, 820/x.measureText(n).width), w = x.measureText(n).width*k + 76; A.rr(x, 540 - w/2, 440, w, 112, 20); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 6; x.strokeStyle = '#111'; x.stroke(); x.save(); x.translate(540, 499); x.scale(k, 1); x.fillStyle = '#111'; x.fillText(n, 0, 0); x.restore();
-  x.direction = 'rtl'; x.fillStyle = '#f4f1ea'; x.font = F(600, 46); const s = loot.sealOf(it); x.fillText(s ? 'محصّن بختم صمود!' : `كنوز الزينة: ${loot.decor().filter(d => loot.has(d.id)).length} من ${loot.decor().length}`, 540, 1590); x.fillStyle = '#ffc95e'; x.font = F(700, 50); x.fillText('ودوّر على خيمتك: الرابط بالبايو', 540, 1670); x.direction = 'ltr'; x.fillStyle = '#b9c0d6'; x.font = F(400, 40); x.fillText('@lamma.world', 540, 1742); return c;
+  x.direction = 'rtl'; x.fillStyle = '#f4f1ea'; x.font = F(600, 46); const s = loot.sealOf(it); x.fillText(s ? 'محصّن بختم صمود!' : `كنوز الزينة: ${found()} من ${loot.decor().length}`, 540, 1590); x.fillStyle = '#ffc95e'; x.font = F(700, 50); x.fillText('ودوّر على خيمتك: الرابط بالبايو', 540, 1670); x.direction = 'ltr'; x.fillStyle = '#b9c0d6'; x.font = F(400, 40); x.fillText('@lamma.world', 540, 1742); return c;
 }
+const found = () => guest ? guest.n : loot.decor().filter(d => loot.has(d.id)).length;
+// متصفح إنستغرام وفيسبوك وتيك توك ما بينزّل ملفات: زر الحفظ هناك ما بيعمل إشي، فمنفتح نفس الصورة بمتصفح الموبايل
+const UA = navigator.userAgent, IOS = /iPhone|iPad|iPod/.test(UA), INAPP = /Instagram|FBAN|FBAV|FB_IAB|musical_ly|Bytedance|Snapchat|; wv\)/i.test(UA);
+const picLink = () => { const w = box.wear, q = new URLSearchParams({pic:box.me, wear:[w.cloth, ...w.add].filter(k => k && loot.has(k)).join('.'), n:found()}); return `${location.host}${location.pathname}?${q}`; };
+const outside = () => IOS ? `x-safari-${location.protocol}//${picLink()}` : `intent://${picLink()}#Intent;scheme=${location.protocol.slice(0, -1)};end`;
+function full(url){
+  const b = btn('full', '', () => b.remove()), i = el('img'), s = el('span', '', 'خذ سكرين هلأ. اضغط لترجع'); i.src = url; i.alt = 'صورة خيمتك'; b.append(i, s); b.setAttribute('aria-label', 'اضغط لترجع'); document.body.append(b); b.focus({preventScroll:true}); setTimeout(() => s.remove(), 1800);
+}
+let blobUrl = null;
 function story(){
-  const it = tentOf(box.me); let c; try { c = card(it); } catch(e){ console.error(e); return A.say('ما زبطت الصورة، جرّب كمان مرة'); }
+  const it = tentOf((guest || box).me); let c; try { c = card(it); } catch(e){ console.error(e); return A.say('ما زبطت الصورة، جرّب كمان مرة'); }
   const url = c.toDataURL('image/jpeg', .9), bin = atob(url.split(',')[1]), u8 = Uint8Array.from(bin, q => q.charCodeAt(0)), file = new File([u8], 'lamma-tent.jpg', {type:'image/jpeg'}), img = el('img', 'shot'); img.src = url; img.alt = 'صورة خيمتك للستوري';
-  const kids = [head('صورتك جاهزة'), img], can = navigator.canShare && navigator.canShare({files:[file]}); if (can) kids.push(btn('cta', 'شارك الصورة', () => navigator.share({files:[file]}).catch(() => {})));
-  const a = el('a', can ? 'ghost' : 'cta', 'احفظ الصورة'); a.href = url; a.download = 'lamma-tent.jpg'; kids.push(a);
-  if (navigator.clipboard && window.ClipboardItem) kids.push(btn('ghost', 'انسخ الصورة', async e => { const b = e.currentTarget; try { await navigator.clipboard.write([new ClipboardItem({'image/png':new Promise(r => c.toBlob(r, 'image/png'))})]); b.textContent = 'انتسخت الصورة'; } catch(_){ b.textContent = 'اضغط مطوّل عالصورة لتنسخها'; } }));
-  kids.push(el('p', 'sm', 'إذا ما اشتغل الزر، اضغط مطوّل عالصورة واحفظها.'), btn('link', 'رجوع للتخصيص', () => studio(1))); A.sheet(...kids); busy = true;
+  if (blobUrl) URL.revokeObjectURL(blobUrl); blobUrl = URL.createObjectURL(file);
+  const kids = [head('صورتك جاهزة'), img], can = navigator.canShare && navigator.canShare({files:[file]}), share = () => btn(INAPP || IOS ? 'cta' : 'ghost', IOS ? 'احفظ الصورة أو شاركها' : 'شارك الصورة', () => navigator.share({files:[file]}).catch(e => { if (e.name !== 'AbortError') full(url); }));
+  if (can && (INAPP || IOS)) kids.push(share());
+  if (INAPP){ const a = el('a', can ? 'ghost' : 'cta', 'افتحها بالمتصفح واحفظها'); a.href = outside(); kids.push(a); }
+  else { const a = el('a', can && IOS ? 'ghost' : 'cta', 'احفظ الصورة'); a.href = blobUrl; a.download = 'lamma-tent.jpg'; kids.push(a); if (can && !IOS) kids.push(share()); }
+  kids.push(btn('ghost', 'كبّر الصورة وخذ سكرين', () => full(url)));
+  if (!INAPP && navigator.clipboard && window.ClipboardItem) kids.push(btn('ghost', 'انسخ الصورة', async e => { const b = e.currentTarget; try { await navigator.clipboard.write([new ClipboardItem({'image/png':new Promise(r => c.toBlob(r, 'image/png'))})]); b.textContent = 'انتسخت الصورة'; } catch(_){ b.textContent = 'اضغط مطوّل عالصورة لتنسخها'; } }));
+  if (INAPP) kids.push(el('p', 'sm', 'متصفح التطبيق ما بيحفظ صور. إذا ما فتح معك المتصفح، كبّر الصورة وخذ سكرين.'));
+  if (!guest) kids.push(btn('link', 'رجوع للتخصيص', () => studio(1))); A.sheet(...kids); busy = true;
 }
-dress(); Object.assign(loot, {studio, own, dress, card, story});
+function fromLink(){
+  const q = new URLSearchParams(location.search), me = q.get('pic') && A.uniq(q.get('pic')); if (!me || !tentOf(me)) return;
+  const k = (q.get('wear') || '').split('.');
+  const open = () => { if (!A.E('loading').classList.contains('off')) return setTimeout(open, 200); setTimeout(() => { guest = {me, wear:{cloth:k.find(x => CLOTHS.includes(x)) || null, add:ADDS.filter(x => k.includes(x))}, n:Math.max(0, Math.min(loot.decor().length, parseInt(q.get('n'), 10) || 0))}; dress(); story(); }, 700); }; open();
+}
+dress(); fromLink(); Object.assign(loot, {studio, own, dress, card, story});
 });
