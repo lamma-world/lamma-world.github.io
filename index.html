@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>جزيرة الـ 1000 مسافر | روح لخيمتك</title>
+<meta name="description" content="ابحث عن يوزرك، طير لخيمتك، وتمشّى بالجزيرة قبل ما توصل العاصفة.">
+<meta property="og:title" content="جزيرة الـ 1000 مسافر">
+<meta property="og:description" content="ابحث عن يوزرك وطير لخيمتك.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://lamma-world.github.io/">
+<meta name="theme-color" content="#0b1433">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1433'/%3E%3Cpath d='M16 6 28 26H4z' fill='%23ffc95e'/%3E%3Cpath d='M16 14l5 12H11z' fill='%230b1433'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com">
+<link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@700&family=Readex+Pro:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="preload" href="island-data.json?v=c198c21f" as="fetch" crossorigin>
+<style>
+:root{color-scheme:dark;--night:#0b1433;--glass:rgba(11,18,44,.82);--line:rgba(255,216,140,.34);--ink:#f4f1ea;--mute:#b9c0d6;--gold:#ffc95e;--wood:#2a1700;--r:16px;--pad:max(12px,env(safe-area-inset-left))}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--night);color:var(--ink);font:16px/1.5 "Readex Pro","Segoe UI",Tahoma,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+[hidden]{display:none!important}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#stage{position:fixed;inset:0;height:100dvh}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#c.drag{cursor:grabbing}
+.shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(6,10,28,.62),transparent 24%,transparent 76%,rgba(6,10,28,.6))}
+:focus-visible{outline:3px solid #fff3cf;outline-offset:2px}
+#c:focus-visible{outline-offset:-4px}
+
+.top{position:fixed;inset-inline:0;top:0;padding:max(10px,env(safe-area-inset-top)) var(--pad) 0;display:grid;gap:8px;max-width:560px;margin-inline:auto;pointer-events:none}
+.top>*{pointer-events:auto}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;pointer-events:none}
+.bar>button{pointer-events:auto}
+.stat{margin:0;font-size:15px;font-weight:600;text-shadow:0 1px 6px #000a;font-variant-numeric:tabular-nums}
+.stat b{color:var(--gold);font-weight:700}
+.stat i{font-style:normal;opacity:.55;margin-inline:.45em}
+.snd{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);background:var(--glass);padding:0}
+.snd .on{display:none}
+.snd[aria-pressed=true]{background:var(--gold);color:var(--wood)}
+.snd[aria-pressed=true] .on{display:inline}
+.snd[aria-pressed=true] .off{display:none}
+
+/* خانة البحث = نفس لافتة الخيمة: بيضا بإطار أسود */
+.find{display:flex;background:#fff;border:2px solid #111;border-radius:12px;padding:4px;box-shadow:0 8px 26px rgba(0,0,0,.4)}
+.find:focus-within{box-shadow:0 0 0 3px var(--gold),0 8px 26px rgba(0,0,0,.4)}
+.find input{flex:1;border:0;background:none;color:#111;font-weight:600;font-size:16px;padding:0 12px;min-height:44px;outline:none;text-align:right}
+.find input::placeholder{color:#5d6270;font-weight:400;font-size:14px}
+.find button{border:0;border-radius:8px;background:var(--gold);color:var(--wood);font-weight:700;font-size:15px;padding:0 12px;min-height:44px;white-space:nowrap}
+.hints{list-style:none;margin:0;padding:4px;background:#fff;color:#111;border-radius:12px;box-shadow:0 8px 26px rgba(0,0,0,.4)}
+.hints button{display:flex;justify-content:space-between;gap:12px;width:100%;min-height:44px;align-items:center;border:0;background:none;padding:0 12px;border-radius:8px;font-weight:600}
+.hints button:hover{background:#f3ead2}
+.hints span{font-weight:400;color:#5d6270;font-size:14px;flex:none}
+.hints bdi{overflow:hidden;text-overflow:ellipsis}
+
+.dock{position:fixed;inset-inline:0;bottom:0;padding:0 var(--pad) max(12px,env(safe-area-inset-bottom));display:grid;gap:8px;max-width:560px;margin-inline:auto;pointer-events:none}
+.dock button{pointer-events:auto;min-height:48px;border:0;font-weight:600}
+.walk{justify-self:center;background:var(--glass);border:1px solid var(--line)!important;border-radius:99px;padding:0 22px;color:#ffe2a4}
+.walk[aria-current]{background:var(--gold);color:var(--wood)}
+.seg{display:grid;grid-template-columns:1fr 1fr 1.35fr;background:var(--glass);border:1px solid var(--line);border-radius:var(--r);padding:4px;pointer-events:auto}
+.seg button{background:none;border-radius:12px;padding:0 6px}
+.seg button[aria-current]{background:var(--gold);color:var(--wood);font-weight:700}
+
+.sheet{position:fixed;inset-inline:var(--pad);bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px);max-width:536px;margin-inline:auto;background:rgba(12,19,46,.95);border:1px solid var(--line);border-radius:20px;padding:16px;display:grid;gap:12px;box-shadow:0 16px 50px rgba(0,0,0,.5);animation:up .32s cubic-bezier(.2,.8,.2,1);max-height:52dvh;overflow:auto}
+@keyframes up{from{transform:translateY(24px);opacity:0}}
+.sheet header{display:flex;align-items:center;gap:10px}
+.plate{background:#fff;color:#111;border:2px solid #111;border-radius:8px;font-weight:700;font-size:18px;padding:3px 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr}
+.sheet h2{margin:0;font:700 23px/1.3 "El Messiri",serif;color:var(--gold)}
+.x{margin-inline-start:auto;width:44px;height:44px;flex:none;border:0;background:rgba(255,255,255,.08);border-radius:50%;font-size:22px;line-height:1}
+.facts{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.facts div.w{grid-column:1/-1}
+.facts dt{color:var(--mute);font-size:14px}
+.facts dd{margin:0;font-weight:600}
+.lv{display:flex;gap:5px;margin:5px 0}
+.lv i{height:8px;flex:1;border-radius:4px;background:rgba(255,255,255,.15)}
+.lv i.on{background:var(--gold)}
+.sheet p{margin:0}
+.sheet .sm{color:var(--mute);font-size:14px}
+.cta{display:grid;place-items:center;min-height:50px;border-radius:12px;border:0;background:var(--gold);color:var(--wood);font-weight:700;text-decoration:none;width:100%}
+.alt{display:flex;flex-wrap:wrap;gap:8px}
+.alt button{min-height:44px;border-radius:8px;border:2px solid #111;background:#fff;color:#111;font-weight:600;padding:0 12px;direction:ltr}
+
+.stick{position:fixed;left:24px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 138px);width:112px;height:112px;border-radius:50%;background:rgba(11,18,44,.5);border:2px solid var(--line);touch-action:none}
+.stick i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:var(--gold);box-shadow:0 4px 14px #0007}
+.toast{position:fixed;inset-inline:16px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 136px);margin:0 auto;width:fit-content;max-width:min(420px,calc(100vw - 32px));padding:9px 16px;border-radius:12px;background:var(--glass);font-size:15px;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.on{opacity:1}
+.toast:empty{display:none}
+body.walking .toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 264px)}
+body.open .toast,body.open .walk,body.open .stick{display:none}
+.loading{position:fixed;inset:0;display:grid;place-items:center;text-align:center;background:radial-gradient(120% 60% at 50% 100%,#8a4a35,#2a2450 45%,var(--night));transition:opacity .7s;padding:24px}
+.loading b{display:block;font:700 34px/1.3 "El Messiri",serif;color:var(--gold)}
+.loading.off{opacity:0;pointer-events:none}
+@media(max-height:480px){.walk{justify-self:start}.sheet{max-height:60dvh;max-width:420px;margin-inline-start:0}.top{max-width:460px;margin-inline-start:0}.dock{max-width:420px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ================= الكنوز وتخصيص الخيمة ================= */
+.loot{justify-self:start;display:flex;align-items:center;gap:12px;min-height:44px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--glass);font-size:14px;font-variant-numeric:tabular-nums}
+.loot span{display:inline-flex;align-items:center;gap:6px}
+.loot b{font-weight:600;direction:ltr}
+.loot svg,.row svg{width:17px;height:17px;color:var(--gold);display:block}
+body.open .loot{display:none}
+.row{display:flex;align-items:center;gap:8px}
+.row b{font-weight:600}
+.row .num{direction:ltr;color:var(--gold);font-variant-numeric:tabular-nums}
+.sheet h3{margin:2px 0 -4px;font-size:15px;font-weight:600;color:var(--mute)}
+.ghost{display:grid;place-items:center;min-height:48px;width:100%;border-radius:12px;border:1px solid var(--line);background:none;color:#ffe2a4;font-weight:600;text-decoration:none}
+.link{min-height:44px;border:0;background:none;color:var(--mute);font-size:14px;text-decoration:underline;text-underline-offset:4px;justify-self:center;overflow-wrap:anywhere}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
+.tile{display:grid;justify-items:center;align-content:start;gap:4px;padding:6px 4px;border:2px solid transparent;border-radius:12px;background:rgba(255,255,255,.06);font-size:13px;line-height:1.35}
+.tile i{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;height:44px;border-radius:8px;background:rgba(255,255,255,.06) center/cover;font-style:normal;color:var(--gold)}
+.tile svg{width:26px;height:26px}
+.tile[aria-pressed=true]{border-color:var(--gold)}
+.tile.lock{grid-column:span 2;color:var(--mute)}
+.tile.lock i{color:inherit;background-color:transparent}
+.tile.lock svg{width:20px;height:20px}
+.shot{display:block;height:min(34dvh,340px);width:auto;max-width:100%;justify-self:center;border-radius:12px;-webkit-touch-callout:default}
+.sealed{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:rgba(255,201,94,.16);border:1px solid var(--gold)}
+.sealed svg{display:block;width:34px;height:38px}
+.sealed b{display:block;color:var(--gold)}
+.sealed span{font-size:14px}
+.seal{position:fixed;inset:0;margin:auto;width:min(400px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:20px;border-radius:22px;border:2px solid var(--gold);color:var(--ink);text-align:center;background:radial-gradient(90% 46% at 50% 14%,rgba(255,190,80,.34),transparent),#0c132e}
+.seal[open]{display:grid;gap:12px;animation:up .4s cubic-bezier(.2,.8,.2,1)}
+.seal::backdrop{background:rgba(4,7,20,.72)}
+.seal .x{position:absolute;top:10px;inset-inline-end:10px}
+.seal .art svg{width:88px;height:99px;margin:6px auto 0;display:block;filter:drop-shadow(0 0 22px rgba(255,190,80,.65))}
+.seal h2{margin:0;font:700 26px/1.3 "El Messiri",serif;color:var(--gold)}
+.seal p{margin:0;text-wrap:pretty}
+.seal .sm{color:var(--mute);font-size:14px}
+.seal .code{display:block;font:700 22px/1.3 ui-monospace,Consolas,monospace;letter-spacing:.04em;padding:12px;border-radius:12px;background:#fff;color:#111;border:2px solid #111;user-select:all;-webkit-user-select:all}
+@media(max-height:480px){.tiles{grid-template-columns:repeat(5,1fr)}}
+</style>
+<script>DATA_URL="island-data.json?v=c198c21f";LOOT_URL="data/treasures.json?v=7729abe7"</script>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c" tabindex="0" aria-label="الجزيرة ثلاثية الأبعاد: اسحب للدوران، وقرّب بإصبعين، واضغط على أي خيمة"></canvas>
+  <div class="shade" aria-hidden="true"></div>
+</div>
+
+<header class="top">
+  <div class="bar">
+    <p class="stat" id="stat"></p>
+    <button class="snd" id="snd" type="button" aria-pressed="false" aria-label="صوت البحر والريح">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg>
+    </button>
+  </div>
+  <form class="find" id="find" role="search" autocomplete="off">
+    <label class="vh" for="q">ابحث عن يوزرك (@username) لتروح لخيمتك</label>
+    <input id="q" type="text" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="80" placeholder="ابحث عن يوزرك @username">
+    <button type="submit">روح لخيمتي</button>
+  </form>
+  <ul class="hints" id="hints" hidden></ul>
+</header>
+
+<section class="sheet" id="sheet" aria-live="polite" hidden></section>
+
+<div class="stick" id="stick" hidden aria-hidden="true"><i></i></div>
+<p class="toast" id="toast" role="status"></p>
+
+<nav class="dock" id="dock" aria-label="تنقّل سريع">
+  <button type="button" data-go="walk" class="walk">تجوّل بالشط</button>
+  <div class="seg">
+    <button type="button" data-go="beach">الشط</button>
+    <button type="button" data-go="mountain">الجبل</button>
+    <button type="button" data-go="all" aria-current="true">الجزيرة كاملة</button>
+  </div>
+</nav>
+
+<div class="loading" id="loading"><div><b>جزيرة الـ 1000 مسافر</b><span id="loadMsg">عم ننصب الخيام…</span></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+<script src="scene.js?v=7d3d9167" defer></script>
+<script src="treasures.js?v=46bc47c1" defer></script>
+<script src="tent-style.js?v=d58d5fcf" defer></script>
+</body>
+</html>
