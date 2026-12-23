@@ -84,13 +84,13 @@ const chestDay = () => daily() && data.event === 'chest';
 const caveDay = () => daily() && data.event === 'cave';
 const supplyDay = () => daily() && data.event === 'supply';
 // event:"duel" = قصة اليوم الرابع (غيوم سودا، مناطق محمية، الشط ضد الجبل)
-const duelDay = () => daily() && (data.event === 'duel' || data.event === 'game');
+const duelDay = () => daily() && (data.event === 'duel' || data.event === 'game' || data.event === 'prestorm');
 // event:"game" = اليوم الخامس (نفس شبكة الخيام، بمشاهد ثانية)
-const GD = DEFAULT.event === 'game';
+const D6 = DEFAULT.event === 'prestorm', GD = DEFAULT.event === 'game' || D6;      // event:"prestorm" = اليوم السادس: نفس الشبكة، سما رمادية ومطر خفيف ومشاهده لحاله
 const bigDay = () => supplyDay() || duelDay();      // نفس توزيع الخيام وترتيب الأسماء
 const story = () => chestDay() || caveDay() || bigDay();
 // السيناريو مكتوب على ثواني مرجعية، وهاي بتحوّله للثواني الحقيقية حسب beats (توقيت الصوت)
-const baseT = o => o.event === 'chest' ? [0, 3, 6, 10, 14, 19] : o.event === 'cave' ? [0, 3, 6, 12, 16, 21] : o.event === 'supply' ? [0, 3, 7, 10, 16, 19, 22] : o.event === 'game' ? [0, 7.65, 15.85, 22.12, 30.12, 40.1, 46.5] : o.event === 'duel' ? [0, 6.2, 14.2, 26.75, 29.5, 36.4] : [0, 3, 6, 10, 15.5];
+const baseT = o => o.event === 'chest' ? [0, 3, 6, 10, 14, 19] : o.event === 'cave' ? [0, 3, 6, 12, 16, 21] : o.event === 'supply' ? [0, 3, 7, 10, 16, 19, 22] : o.event === 'prestorm' ? [0, 7.9, 17.95, 24.6, 34, 43.3, 47.1] : o.event === 'game' ? [0, 7.65, 15.85, 22.12, 30.12, 40.1, 46.5] : o.event === 'duel' ? [0, 6.2, 14.2, 26.75, 29.5, 36.4] : [0, 3, 6, 10, 15.5];
 function rt(x){
   const D = data.duration, A = baseT(data), n = A.length - 1, B = data.beats ? [0, ...data.beats, D] : A.map(a => a*D/A[n]);
   let i = 0; while (i < n - 1 && x > A[i+1]) i++;
@@ -529,7 +529,7 @@ const BRICK = (() => {
   const cs = ['#c8573a', '#d96c49', '#b54a30', '#e07e58'], bk = (x, y, z, ry, i) => [new THREE.BoxGeometry(.3, .13, .16).rotateY(ry).translate(x, y, z), cs[i%4]], L = [];
   for (const s of [-1, 1]){ for (let i = 0; i < 3; i++) L.push(bk(s*(.5 + i*.33), .07, 1.5, 0, i + (s > 0 ? 1 : 0))); for (let i = 0; i < 2; i++) L.push(bk(s*(.84 + i*.33), .21, 1.5, 0, i + 2)); for (let i = 0; i < 4; i++) L.push(bk(s*1.24, .07, 1.3 - i*.34, Math.PI/2, i)); }
   const ir = '#a9b6c4', dk = '#5d6a78', I = []; for (const s of [-1, 1]) I.push([rod([s*1.12, -.2, 1.3], [s*.1, 1.42, 1.02], .032), ir], [rod([s*1.12, -.2, -1.1], [s*.1, 1.42, -.95], .032), dk]); I.push([rod([-.62, .62, 1.17], [.62, .62, 1.17], .024), dk], [new THREE.OctahedronGeometry(.075).translate(0, 1.42, 1.02), '#dfe7ee']);
-  return [{g:mergeGeo(L), drop:1.6, at:37 + 8.15}, {g:mergeGeo(I), drop:1.9, at:37 + 8.7}];
+  return [{g:mergeGeo(L), drop:1.6, at:D6 ? -9 : 37 + 8.15}, {g:mergeGeo(I), drop:1.9, at:D6 ? -9 : 37 + 8.7}];
 })();
 const boostMat = new THREE.MeshStandardMaterial({vertexColors:true, flatShading:true, roughness:.85, emissive:0xffa030, emissiveIntensity:.2});
 const guardMat = new THREE.MeshStandardMaterial({vertexColors:true, flatShading:true, roughness:.9, emissive:0x5a3210, emissiveIntensity:.22});
@@ -720,8 +720,8 @@ const boltTex = canTex(256, 512, (x) => { const r = rng(4); x.strokeStyle = '#ff
 const bolts = [-1, 1].map(k => { const b = new THREE.Sprite(new THREE.SpriteMaterial({map:boltTex, color:0xdce9ff, transparent:true, opacity:0, blending:THREE.AdditiveBlending, depthWrite:false, fog:false})); b.scale.set(k*80, 165, 1); b.position.copy(caveD).multiplyScalar(-430).addScaledVector(caveX, k > 0 ? 62 : -70).setY(165); b.visible = false; scene.add(b); return b; });
 const farFlash = [[14.42, 0], [15.15, 1]];     // مع «ضايل … أيام بس»
 const flashK = (t, at) => { const e = t - at; return e < 0 || e > .7 ? 0 : Math.max(0, 1 - e/.14) + .7*Math.max(0, 1 - Math.abs(e - .26)/.1) + .35*Math.max(0, 1 - Math.abs(e - .5)/.12); };
-const flashes = () => caveDay() ? farFlash : supplyDay() ? [[17.75, 0], [16.75, 1]] : GD ? [[.35, 0], [1.1, 1], [5.6, 0], [6.5, 1], [17.1, 1], [17.6, 0], [18.62, 1], [19.3, 0], [33.2, 1], [34.6, 0], [36.4, 1], [37.35, 0], [39.0, 1], [43, 0]].map(q => [q[0] + 37, q[1]]) : duelDay() ? [[.5, 0], [4.75, 1], [5.35, 0], [12.9, 1], [16.5, 0], [20.35, 1], [27.95, 1], [31.72, 0], [31.86, 1]] : null;
-function farLightning(t){ let f = 0; const F = flashes(), low = supplyDay(), dl = duelDay(); bolts.forEach((b, i) => { b.position.y = dl ? 100 : low ? 118 : 165; const k = !F ? 0 : dl ? Math.max(...F.map(q => q[1] === i ? flashK(t, q[0]) : 0)) : flashK(t, rt(F[i][0])); b.visible = k > .01; b.material.opacity = Math.min(1, k); f = Math.max(f, k); }); return f*.42; }
+const flashes = () => caveDay() ? farFlash : supplyDay() ? [[17.75, 0], [16.75, 1]] : D6 ? [[.5, 0], [3.3, 1], [5.5, 1], [6.68, 0], [9.6, 1], [13.2, 0], [16.6, 1], [43.42, 0], [43.62, 1], [43.95, 0], [44.5, 1], [45.3, 0], [45.5, 1], [46.0, 1], [46.4, 0], [46.7, 1]].map(q => [q[0] + 37, q[1]]) : GD ? [[.35, 0], [1.1, 1], [5.6, 0], [6.5, 1], [17.1, 1], [17.6, 0], [18.62, 1], [19.3, 0], [33.2, 1], [34.6, 0], [36.4, 1], [37.35, 0], [39.0, 1], [43, 0]].map(q => [q[0] + 37, q[1]]) : duelDay() ? [[.5, 0], [4.75, 1], [5.35, 0], [12.9, 1], [16.5, 0], [20.35, 1], [27.95, 1], [31.72, 0], [31.86, 1]] : null;
+function farLightning(t){ let f = 0; const F = flashes(), low = supplyDay(), dl = duelDay(); bolts.forEach((b, i) => { b.position.y = dl ? 100 : low ? 118 : 165; const k = !F ? 0 : dl ? Math.max(...F.map(q => q[1] === i ? flashK(t, q[0]) : 0)) : flashK(t, rt(F[i][0])); if (D6){ const s = t > 80 ? 1.75 : 1; b.scale.set((i ? 80 : -80)*s, 165*s, 1); b.position.y = t > 80 ? 128 : 100; } b.visible = k > .01; b.material.opacity = Math.min(1, D6 && t > 80 ? k*1.8 : k); f = Math.max(f, k); }); return f*.42; }
 function updateCave(t, wall){
   const c3 = caveDay(), later = daily() && !c3 && !!data.caveDiscovered;
   const rise = later ? 1 : c3 ? sm(rt(9.9), rt(11.1), t) : 0; cave.visible = rise > 0;
@@ -810,7 +810,13 @@ const hasLook = l => l && (CLOTHS.includes(l.cloth) || (l.add || []).some(k => A
 const buildLooks = (items, group) => items.filter(it => hasLook(it.t.look)).map(it => { const q = makeLook(it, it.t.look.cloth, it.t.look.add || []); group.add(q.g); return q; });
 
 /* ================= الريح: أعلام + رمل ورذاذ ================= */
-const gustK = t => duelDay() ? .5 + .45*sm(19.2, 20.4, t)*(1 - sm(22.6, 23.6, t)) + .15*sm(3, 5, t)*(1 - sm(6, 7, t)) : supplyDay() ? .42 + .35*sm(rt(6.8), rt(7.8), t)*(1 - sm(rt(9.6), rt(10.4), t)) : caveDay() ? .5 + .25*sm(rt(11.5), rt(13), t) : story() ? .4 + .6*sm(rt(5.6), rt(6.5), t)*(1 - .6*sm(rt(9.4), rt(11), t)) : 0;
+// مزاج اليوم السادس: رمادي غامق ومطر خفيف ← ضو ذهبي عند «لا!» ← العاصفة بالآخر
+const sky6 = t => .8 - .5*sm(17.95, 18.4, t) + .56*sm(43.1, 43.7, t), warm6 = t => sm(17.95, 18.05, t)*(1 - .4*sm(24.4, 25.6, t))*(1 - .92*sm(42.9, 43.6, t)), rain6 = t => !data.preStormMode ? 0 : .42*(1 - sm(17.7, 17.95, t)) + .6*sm(43.3, 43.8, t), W6 = {a:C('#ffc46a'), b:C('#ffe0a6'), g:C('#8d5a34'), s:C('#3d434e'), s2:C('#2a2f39')};
+function mood6(t){      // فوق ألوان المشهد العادية
+  const w = warm6(t), k = sky6(t); U.uH0.value.lerp(W6.s, .92*k).lerp(W6.a, .4*w); U.uH1.value.lerp(W6.s2, .85*k).lerp(W6.a, .18*w); scene.fog.near = 110; scene.fog.far = 640 - 190*k; U.uFogFar.value = Math.max(U.uFogFar.value, 420); U.uAmp.value = .55 + .55*k; U.uStars.value = 0;
+  sun.color.lerp(W6.a, .8*w); sun.intensity += .55*w; hemi.color.lerp(W6.b, .55*w); hemi.groundColor.lerp(W6.g, .4*w); fillL.color.lerp(W6.a, .8*w); fillL.intensity += .28*w; return w;
+}
+const gustK = t => D6 ? .5 + .3*sky6(t - 37) : duelDay() ? .5 + .45*sm(19.2, 20.4, t)*(1 - sm(22.6, 23.6, t)) + .15*sm(3, 5, t)*(1 - sm(6, 7, t)) : supplyDay() ? .42 + .35*sm(rt(6.8), rt(7.8), t)*(1 - sm(rt(9.6), rt(10.4), t)) : caveDay() ? .5 + .25*sm(rt(11.5), rt(13), t) : story() ? .4 + .6*sm(rt(5.6), rt(6.5), t)*(1 - .6*sm(rt(9.4), rt(11), t)) : 0;
 const flags = [];
 function makeFlag(pos, h, col, sc){
   const g = new THREE.Group(); g.position.copy(pos); const pole = new THREE.Mesh(new THREE.CylinderGeometry(.045, .07, h, 6), new THREE.MeshStandardMaterial({color:0x6b4526, flatShading:true})); pole.position.y = h/2 - .1; pole.castShadow = true; g.add(pole);
@@ -875,7 +881,7 @@ const falcon = new THREE.Group(); falcon.visible = false; scene.add(falcon);
   falcon.userData = {wings}; falcon.scale.setScalar(.62); }
 const FAL = [29.28, 30.78], _fa = new V3(), _fb = new V3();
 function updateFalcon(t, wall){
-  const on = duelDay() && t > FAL[0] && t < FAL[1] && T && T.duel; falcon.visible = !!on; if (!on) return;
+  const on = duelDay() && !D6 && t > FAL[0] && t < FAL[1] && T && T.duel; falcon.visible = !!on; if (!on) return;
   const P = T.duel.peak, u = (t - FAL[0])/(FAL[1] - FAL[0]);
   const at = (u, o) => o.copy(P).addScaledVector(caveX, 8 - 16*u).addScaledVector(caveD, 2.5 + 3*Math.sin(u*Math.PI)).setY(P.y + 6.3 - 1.6*Math.sin(u*Math.PI) + 1.2*u);
   at(u, _fa); at(u + .02, _fb); falcon.position.copy(_fa); falcon.lookAt(_fb); falcon.rotateZ(-.32*Math.cos(u*Math.PI) + .18);
@@ -887,7 +893,7 @@ const strike = new THREE.Group(); strike.visible = false; scene.add(strike);
 { const b = new THREE.Sprite(new THREE.SpriteMaterial({map:boltTex, color:0xe8f1ff, transparent:true, opacity:0, blending:THREE.AdditiveBlending, depthWrite:false, depthTest:false, fog:false})); b.scale.set(9, 24, 1); b.position.y = 11.6;
   const g = new THREE.Sprite(new THREE.SpriteMaterial({map:GLOWW, color:0xbfd6ff, transparent:true, opacity:0, blending:THREE.AdditiveBlending, depthWrite:false, fog:false})); g.scale.setScalar(9);
   const l = new THREE.PointLight(0xbcd2ff, 0, 34, 1.6); l.position.y = 2.5; strike.add(b, g, l); strike.userData = {b, g, l}; }
-const HIT = GD ? 37 + 18.66 : 21.12;
+const HIT = D6 ? 1e4 : GD ? 37 + 18.66 : 21.12;
 function updateStrike(t){
   const k = duelDay() && T && T.duel ? flashK(t, HIT) : 0, u = strike.userData; strike.visible = k > .01; u.l.intensity = 5*k; if (!strike.visible) return 0;
   strike.position.copy(T.duel.peak).setY(T.duel.peak.y + 4.3); u.b.material.opacity = Math.min(1, k*1.2); u.g.material.opacity = k; return k*.55;
@@ -981,7 +987,7 @@ function buildTravelers(){
   const items = [], glowPos = new Float32Array(Math.max(1,n)*3);
   let bi = 0, mi = 0, nb = 0, nm = 0, nd = 0;
   // جديد بالفيديو = انضم من بعد الفيديو اللي قبله (باليومي: مبارح أو اليوم)
-  const fresh = t => daily() ? t.joinedDay >= data.day - 1 : t.joinedDay === data.day;
+  const fresh = t => D6 ? t.joinedDay >= data.day : daily() ? t.joinedDay >= data.day - 1 : t.joinedDay === data.day;
   const newB = list.filter(t => t.location === 'beach' && fresh(t)).length;
   const newM = list.filter(t => t.location === 'mountain' && fresh(t)).length;
   const stepB = Math.min(.14, 1.8/Math.max(1,newB)), stepM = Math.min(.14, 1.6/Math.max(1,newM));
@@ -996,7 +1002,7 @@ function buildTravelers(){
     const isNew = fresh(t); beach ? cb++ : cm++;
     const k = data.duration / 17; let pop = -1;
     // اليومي: الخيام الجديدة بتنوّر وقت اللقطة الجوية بالأول؛ اليوم الأول: وقت الشط والجبل
-    if (isNew){ pop = GD ? .02 + (nd++)*.8/Math.max(1, newB + newM) : daily() ? rt(.6) + (nd++)*stepD : (beach ? 8.8*k + nb*stepB : 11.5*k + nm*stepM); beach ? nb++ : nm++; }
+    if (isNew){ pop = D6 ? (beach ? 39.4 + nb*.13 : 41.75 + nm*.25) : GD ? .02 + (nd++)*.8/Math.max(1, newB + newM) : daily() ? rt(.6) + (nd++)*stepD : (beach ? 8.8*k + nb*stepB : 11.5*k + nm*stepM); beach ? nb++ : nm++; }
     tents.setColorAt(i, CLOTH[hash(t.name) % CLOTH.length]);
     items.push({t, rk, spot:t.spot, gy:sl.gy, p:sl.p, rot:sl.rot, pop, beach, lv:clamp(data.day - t.joinedDay, 0, LAYERS.length), sc:.92 + (hash(t.name)%7)*.025});
   });
@@ -1077,7 +1083,7 @@ function updateTravelers(t, wall, storm){
     T.glowPos[i*3] = it.p.x + fx*1.0; T.glowPos[i*3+1] = s > .05 ? it.p.y + .45 : -999; T.glowPos[i*3+2] = it.p.z + fz*1.0;
   });
   T.tents.instanceMatrix.needsUpdate = true; T.doors.instanceMatrix.needsUpdate = true; T.glowGeo.attributes.position.needsUpdate = true;
-  T.glows.material.size = 2.3 * (.9 + .1*Math.sin(wall*9) * Math.sin(wall*5.3)) * (1 - storm*.25);
+  T.glows.material.size = (D6 ? 2.0 + .7*warm6(t) + 1.6*Math.exp(-Math.max(0, t - 17.95)*3)*(t >= 17.95 ? 1 : 0) : 2.3) * (.9 + .1*Math.sin(wall*9) * Math.sin(wall*5.3)) * (1 - storm*.25);
   for (const l of T.labels){
     const u = l.userData, it = u.it, s = Math.min(1, popScale(it, t - .25));
     if (u.h0 == null) u.h0 = u.h; u.h = u.h0*(1 - .42*starK(it));
@@ -1183,7 +1189,7 @@ function layoutLabels(dt){
 /* ================= صفوف منتظمة (من اليوم الرابع) =================
    كل الخيام بشبكة وحدة بتواجه الكاميرا: صفوف الشط تحت وصفوف الجبل فوقها، 7 بكل صف، وفوق كل خيمة لافتة بيضا باسمها.
    الشبكة محسوبة من زاوية التصوير نفسها، فالصفوف بتطلع مستقيمة عالشاشة مهما كانت الأرض مايلة. */
-const COLS = GD ? 8 : 7, CELL = GD ? 1.87 : 1.9, VE = 38*Math.PI/180, TS = GD ? .64 : .68, KP = GD ? 71 : 79, SW = GD ? [9.75, 15.2] : [4.7, 12.25], CARD_AT = GD ? 40.1 : 36.35;
+const COLS = GD ? 8 : 7, CELL = GD ? 1.87 : 1.9, VE = 38*Math.PI/180, TS = GD ? .64 : .68, KP = GD ? 71 : 79, SW = D6 ? [17.95, 24.6] : GD ? [9.75, 15.2] : [4.7, 12.25], CARD_AT = D6 ? 1e4 : GD ? 40.1 : 36.35, NJ = [38.9, 41.45, 43.3];      // NJ: لقطتين الواصلين الجداد (الشط، الجبل)
 const capW = it => GD ? (it.col === 0 || it.col === COLS - 1 ? 182 : 250) : it.tier ? 290 : 246;      // أوسع لافتة حسب العمود
 const NEWT = [0, 4.7, 9, 12.25, 16.55, 16.56, 19.6, 22, 24.55, 27.15, 29.25, 50], OLDT = [0, 3.1, 6.2, 9.95, 11.6, 14.2, 17.5, 19.95, 22.95, 26.75, 29.4, 37];
 const story4 = x => { if (GD) return 37 + x; if (!duelDay()) return x; let i = 0; while (i < NEWT.length - 2 && x > NEWT[i+1]) i++; return OLDT[i] + (x - NEWT[i])*(OLDT[i+1] - OLDT[i])/(NEWT[i+1] - NEWT[i]); };      // ثواني الصوت الجديد ← ثواني المشاهد
@@ -1202,8 +1208,9 @@ function gridPlace(items){
     const free = (r, c) => r < R && c >= 0 && c < COLS && !cell[r][c] && (r < R - 1 || (c >= off && c < off + last)), put = (it, r, c) => { cell[r][c] = it; left.delete(it); };
     const cells = []; for (let r = 0; r < R; r++) for (let c = 0; c < COLS; c++) if (free(r, c)) cells.push([r, c]);
     const by = n => items.find(o => o.beach === beach && o.t.name.toLowerCase() === n);
+    if (D6){ const nw = L.filter(it => it.pop >= 0).slice(0, COLS), c0 = Math.floor((COLS - nw.length)/2); nw.forEach((it, i) => put(it, 0, c0 + i)); }      // الواصلين الجداد جنب بعض بأول صف
     if (beach){ const old = L.filter(it => !it.spot && it.lv >= 3)[0], nw = L.filter(it => !it.spot && it.lv === 0 && !(it.t.near || []).length).pop(); if (old && nw && !GD){ put(old, 0, COLS - 2); put(nw, 0, COLS - 1); T0pair = [old, nw]; } }      // المقارنة: خيمة قديمة جنب جديدة عالطرف
-    else { const st = L.filter(it => !it.spot && !(it.t.near || []).length && it.lv >= 3)[0]; if (st){ put(st, 0, 3); G.star = st; } }
+    else if (D6) G.star = L.filter(it => it.lv >= 3)[0]; else { const st = L.filter(it => !it.spot && !(it.t.near || []).length && it.lv >= 3)[0]; if (st){ put(st, 0, 3); G.star = st; } }
     // الأصحاب جنب بعض بنفس الصف
     for (const it of L){ if (!left.has(it) || !(it.t.near || []).length) continue; const g = [it]; for (let i = 0; i < g.length; i++) for (const n of g[i].t.near || []){ const o = by(n); if (o && left.has(o) && !g.includes(o)) g.push(o); }
       if (g[0].spot && g.length > 2) g.splice(1, 0, g.shift());
@@ -1234,7 +1241,7 @@ function gridExtras(items, group){
   const bs = scene.userData.bush; if (bs && !bs.userData.cut){ bs.userData.cut = 1; const mt = new THREE.Matrix4(), p = new V3(), z = new THREE.Matrix4().makeScale(1e-4, 1e-4, 1e-4); for (let i = 0; i < bs.count; i++){ bs.getMatrixAt(i, mt); p.setFromMatrixPosition(mt); if (inGrid(p)) bs.setMatrixAt(i, z); } bs.instanceMatrix.needsUpdate = true; }
 }
 /* لافتة بيضا ناصعة ونص أسود عريض. العرض الأقصى حسب العمود، والاسم الطويل كثير بينضغط شوي بالعرض بدل ما ينقصّ */
-const SGH = GD ? 37 : 40, SFS = GD ? 26 : 28, SPAD = GD ? 9 : 11, signCtx = document.createElement('canvas').getContext('2d'), signFont = fs => `700 ${fs}px "Readex Pro", "Segoe UI", system-ui, sans-serif`;
+const SGH = D6 ? 34.8 : GD ? 37 : 40, SFS = GD ? 26 : 28, SPAD = GD ? 9 : 11, signCtx = document.createElement('canvas').getContext('2d'), signFont = fs => `700 ${fs}px "Readex Pro", "Segoe UI", system-ui, sans-serif`;
 function signW(name){ signCtx.font = signFont(100); return signCtx.measureText('\u2066' + name + '\u2069').width/100*SFS + SPAD*2; }
 function signTex(name, w){
   const K = 2, c = document.createElement('canvas'); c.width = Math.ceil(w*K); c.height = SGH*K; const x = c.getContext('2d'), nat = signW(name) - SPAD*2, k = Math.min(1, (w - SPAD*2)/nat);
@@ -1246,8 +1253,10 @@ function signTex(name, w){
 const SFOV = 13, SDIST = 1920/(2*Math.tan(SFOV*Math.PI/360)*KP), ZT = 462, ZB = 1428;
 const sweepV = x => { const a = G.v0 + (1345 - 960)/KP, b = G.v1 - (960 - 700)/KP; if (GD){ const u = clamp((x - SW[0] - .1)/(SW[1] - SW[0] - .2)), k = 1/.7, A0 = G.v1 - (960 - 975)/KP, B0 = G.v0 - (960 - 1075)/KP; return lerp(A0, B0, u < .3 ? k*u*u/.6 : u > .7 ? 1 - k*(1 - u)*(1 - u)/.6 : k*(u - .15)); }      // اليوم الخامس: من فوق الجبل لتحت الشط
   const u = clamp((x - SW[0] - 1.0)/(SW[1] - SW[0] - 2.15)), e = u < .12 ? u*u/.24 : u > .88 ? .88 - (1 - u)*(1 - u)/.24 : u - .06; return lerp(a, b, e/.88); };
+const ZJ = {newB:{k:1.32, z:98, y:.6}, newM:{k:1.75, z:150, y:.6}}, newOf = m => T.items.filter(it => it.pop >= 0 && it.beach === (m === 'newB'));
+function newCam(m, x, p, l){ const L = newOf(m), q = ZJ[m], a = m === 'newB' ? NJ[0] : NJ[1]; l.set(0, 0, 0); if (!L.length) l.copy(gAt(0, 12)); else { for (const it of L) l.add(it.p); l.divideScalar(L.length); } l.addScaledVector(VU, q.y + .25 - .16*(x - a)); p.copy(l).addScaledVector(VD, SDIST*KP/q.z*(1 - .012*(x - a))); }
 function sweepCam(x, p, l){ l.set(PC.x, 0, PC.z).addScaledVector(VU, sweepV(x)).addScaledVector(VD, 12); p.copy(l).addScaledVector(VD, SDIST); }
-const shotOf = x => x >= SW[0] && x < SW[1] ? 'rows' : !GD && x >= SW[1] && x < 16.56 ? 'pair' : null;
+const shotOf = x => x >= SW[0] && x < SW[1] ? 'rows' : D6 && x >= NJ[0] && x < NJ[2] ? (x < NJ[1] ? 'newB' : 'newM') : !GD && x >= SW[1] && x < 16.56 ? 'pair' : null;
 const leadGeo = new THREE.BufferGeometry(); leadGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(1200*6), 3));
 const leads = new THREE.LineSegments(leadGeo, new THREE.LineBasicMaterial({color:0xffffff, transparent:true, opacity:.9, depthTest:false, depthWrite:false, fog:false})); leads.frustumCulled = false; leads.renderOrder = 4; leads.visible = false; scene.add(leads);
 const stableNames = () => duelDay(), _pl = new V3(), _pp = new V3();
@@ -1255,14 +1264,14 @@ const stableNames = () => duelDay(), _pl = new V3(), _pp = new V3();
 const anchor = (it, mode, o) => { o.set(it.p.x, it.p.y + (mode === 'pair' ? 1.0 : .84), it.p.z); return mode === 'pair' ? o : o.addScaledVector(VU, it.dv || 0).addScaledVector(VD, it.dd || 0); };
 function signRect(it, w, inv, f, mode){
   anchor(it, mode, _pl).applyMatrix4(inv); const z = -_pl.z; if (z < .5) return null;
-  const k = mode === 'pair' ? 1.5 : 1, x = 540 + _pl.x*f/z, y = 960 - _pl.y*f/z, W = w*k, Hh2 = SGH*k, cy = y - 9 - Hh2/2 - (mode === 'pair' ? 0 : it.tier*(SGH + (GD ? .5 : 3))), cx = clamp(x, 9 + W/2, 1071 - W/2);
-  return {x, y, z, cx, cy, W, H:Hh2, a:mode === 'pair' ? 1 : Math.min(sm(ZT - 6, ZT + 24, cy - Hh2/2), 1 - sm(ZB - 24, ZB + 6, cy + Hh2/2))};
+  const nj = ZJ[mode], k = nj ? nj.k : mode === 'pair' ? 1.5 : 1, x = 540 + _pl.x*f/z, y = 960 - _pl.y*f/z, W = w*k, Hh2 = SGH*k, cy = y - 9 - Hh2/2 - (mode === 'pair' ? 0 : it.tier*(SGH + (D6 ? .2 : GD ? .5 : 3))*(nj ? k*1.06 : 1)), cx = clamp(x, 9 + W/2, 1071 - W/2);
+  return {x, y, z, cx, cy, W, H:Hh2, a:nj || mode === 'pair' ? 1 : Math.min(sm(ZT - 6, ZT + 24, cy - Hh2/2), 1 - sm(ZB - 24, ZB + 6, cy + Hh2/2))};
 }
 function layoutStable(){
   camera.updateMatrixWorld(); _up.setFromMatrixColumn(camera.matrixWorld, 1); _rt.setFromMatrixColumn(camera.matrixWorld, 0);
   const f = 1920/(2*Math.tan(camera.fov*Math.PI/360)), mode = shotOf(t), L = leadGeo.attributes.position; let n = 0;
   for (const l of T.labels){
-    const u = l.userData, it = u.it, q = mode && (mode === 'rows' || (T0pair || []).includes(it)) ? signRect(it, u.w, camera.matrixWorldInverse, f, mode) : null;
+    const u = l.userData, it = u.it, q = mode && (D6 ? (mode === 'rows' ? it.pop < 0 : it.pop >= 0 && it.beach === (mode === 'newB')) : mode === 'rows' || (T0pair || []).includes(it)) ? signRect(it, u.w, camera.matrixWorldInverse, f, mode) : null;
     u.a = q ? q.a : 0; l.visible = u.a > .02; l.material.opacity = u.a; if (!l.visible) continue;
     anchor(it, mode, _pp); u.z = q.z;
     l.position.copy(_pp).addScaledVector(_rt, (q.cx - q.x)*q.z/f).addScaledVector(_up, (q.y - q.cy)*q.z/f); const h = q.H*q.z/f; l.scale.set(h*u.aspect, h, 1);
@@ -1275,8 +1284,10 @@ function checkNames(){
   if (!T || !duelDay()) return null;
   const all = data.travelers.map(x => x.name), cam = new THREE.PerspectiveCamera(SFOV, 9/16, .3, 4000), f = 1920/(2*Math.tan(SFOV*Math.PI/360)), time = T.labels.map(() => 0), P = new V3(), L = new V3(); let over = 0, clip = 0; const bad = [];
   for (let i = Math.ceil(SW[0]*30); i < SW[1]*30; i++){ sweepCam(i/30, P, L); cam.position.copy(P); cam.lookAt(L); cam.updateMatrixWorld(); const inv = cam.matrixWorldInverse, R = [];
-    T.labels.forEach((l, k) => { const q = signRect(l.userData.it, l.userData.w, inv, f, 'rows'); if (!q || q.a < .05) return; if (q.a > .9) time[k] += 1/30; if (q.cx - q.W/2 < 4 || q.cx + q.W/2 > 1076) clip++; R.push([q.cx - q.W/2, q.cx + q.W/2, q.cy - q.H/2, q.cy + q.H/2, l.userData.it.row, l.userData.it.col]); });
+    T.labels.forEach((l, k) => { if (D6 && l.userData.it.pop >= 0) return; const q = signRect(l.userData.it, l.userData.w, inv, f, 'rows'); if (!q || q.a < .05) return; if (q.a > .9) time[k] += 1/30; if (q.cx - q.W/2 < 4 || q.cx + q.W/2 > 1076) clip++; R.push([q.cx - q.W/2, q.cx + q.W/2, q.cy - q.H/2, q.cy + q.H/2, l.userData.it.row, l.userData.it.col]); });
     if (i % 5 === 0) for (let a = 0; a < R.length; a++) for (let b = a + 1; b < R.length; b++) if (R[a][0] < R[b][1] && R[b][0] < R[a][1] && R[a][2] < R[b][3] && R[b][2] < R[a][3]){ over++; if (bad.length < 12) bad.push([i, R[a], R[b]].map(String)); } }
+  if (D6) for (const m of ['newB', 'newM']) for (let i = Math.ceil((m === 'newB' ? NJ[0] : NJ[1])*30); i < (m === 'newB' ? NJ[1] : NJ[2])*30; i++){ newCam(m, i/30, P, L); cam.fov = SFOV; cam.position.copy(P); cam.lookAt(L); cam.updateMatrixWorld(); const R = [];
+    T.labels.forEach((l, k) => { const it = l.userData.it; if (it.pop < 0 || it.beach !== (m === 'newB')) return; const q = signRect(it, l.userData.w, cam.matrixWorldInverse, f, m); if (!q) return; time[k] += 1/30; if (q.cx - q.W/2 < 4 || q.cx + q.W/2 > 1076 || q.cy < 420 || q.cy > 1420) clip++; for (const a of R) if (a[0] < q.cx + q.W/2 && q.cx - q.W/2 < a[1] && a[2] < q.cy + q.H/2 && q.cy - q.H/2 < a[3]) over++; R.push([q.cx - q.W/2, q.cx + q.W/2, q.cy - q.H/2, q.cy + q.H/2]); }); }
   const uniq = a => new Set(a).size, tents = T.items.filter(it => it.row != null && it.p).map(it => it.t.name), vis = T.labels.filter((l, k) => time[k] >= 1.2).map(l => l.userData.it.t.name);
   const r = {totalInJSON:all.length, totalRenderedTents:uniq(tents), totalVisibleLabels:uniq(vis), overlaps:over, bad, clipped:clip, minSeconds:+Math.min(...time).toFixed(2), rows:G.rows, squeezed:+Math.min(...T.labels.map(l => l.userData.sq)).toFixed(2), missingInScene:all.filter(n => !tents.includes(n)), missingInList:all.filter(n => !vis.includes(n))};
   r.totalRenderedInScene = r.totalRenderedTents; r.totalShownInList = r.totalVisibleLabels; r.ok = r.totalInJSON === r.totalRenderedTents && r.totalRenderedTents === r.totalVisibleLabels && uniq(all) === all.length && !over && !clip;
@@ -1292,14 +1303,14 @@ const gold3 = new THREE.Group(); gold3.visible = false; scene.add(gold3);
       if (front){ const g = x.createLinearGradient(0, 60, 0, 400); g.addColorStop(0, '#fff6c8'); g.addColorStop(.35, '#ffd65a'); g.addColorStop(.52, '#f2a91c'); g.addColorStop(.7, '#ffd76a'); g.addColorStop(1, '#d98a12'); x.fillStyle = g; x.fillText(n, 512, 245); x.lineWidth = 6; x.strokeStyle = '#fff3c0'; x.strokeText(n, 512, 245); } else { x.fillStyle = '#fff'; x.fillText(n, 512, 245); x.lineWidth = 10; x.strokeStyle = '#fff'; x.strokeText(n, 512, 245); } }
     tx.needsUpdate = tb.needsUpdate = true; }}; }
 function updateGold(t, n){
-  const on = duelDay() && t < (GD ? 1.95 : SW[0]); gold3.visible = on; if (!on) return; const u = gold3.userData; if (u.n !== n){ u.n = n; u.draw(String(n)); }
+  const on = duelDay() && !D6 && t < (GD ? 1.95 : SW[0]); gold3.visible = on; if (!on) return; const u = gold3.userData; if (u.n !== n){ u.n = n; u.draw(String(n)); }
   const d = 30, hp2 = d*Math.tan(camera.fov*Math.PI/360), e = easeBack(clamp((t - .02)/.36))*(GD ? 1 - sm(1.72, 1.95, t) : 1), w = hp2*2*9/16*.86*Math.max(.01, e); camera.updateMatrixWorld();
   gold3.position.set(0, hp2*(1 - 2*.245) + Math.sin(t*2.2)*.12, -d).applyMatrix4(camera.matrixWorld); gold3.quaternion.copy(camera.quaternion); gold3.rotateY(-.42 + .55*sm(0, 3.4, t)); gold3.rotateX(.1 + .03*Math.sin(t*1.7)); gold3.scale.setScalar(w);
 }
 
 /* ================= زجاجة الرسالة المختومة ================= */
 const GT5 = [1.85];
-const BOT = GD ? [15.82, 17.95] : [30.72, 35.5], bottle = new THREE.Group(), BA = HERO_A + .82; bottle.visible = false; scene.add(bottle);
+const BOT = D6 ? [1e4, 1e4 + 9] : GD ? [15.82, 17.95] : [30.72, 35.5], bottle = new THREE.Group(), BA = HERO_A + .82; bottle.visible = false; scene.add(bottle);
 const botP = bp(BA, .945), botO = new V3(Math.cos(BA), 0, Math.sin(BA)), botT = new V3(-Math.sin(BA), 0, Math.cos(BA)); botP.y = Math.max(botP.y, 0) + .3;
 { const M = (c, e, o = {}) => new THREE.MeshStandardMaterial(Object.assign({color:c, emissive:c, emissiveIntensity:e, roughness:.7}, o)), b = new THREE.Group(); bottle.add(b);
   const prof = [[0,0],[.3,0],[.36,.05],[.37,.2],[.37,.98],[.33,1.12],[.2,1.28],[.13,1.4],[.125,1.66],[.165,1.68],[.165,1.76],[.12,1.77]].map(([x, y]) => new THREE.Vector2(x, y));
@@ -1378,6 +1389,19 @@ function dailyKeys(){
     const F = (f) => { K[K.length - 1].f = f; };
     // ١) الهوك: الجزيرة كاملة والعدّاد الذهبي فوقها
     const hk = (R, y, s) => new V3(PC.x, 0, PC.z).addScaledVector(caveD, R).addScaledVector(caveX, s).setY(y);
+    if (D6){
+      A(0, hk(98, 52, 12), hk(0, 13, 0)); A(5.25, hk(84, 44, 3), hk(0, 13, 0));
+      A(5.25, hk(80, 8, 7), hk(0, 19, 0), 1); A(7.9, hk(74, 7, 3), hk(0, 19, 0));
+      A(7.9, gAt(33, 27).setY(15), gAt(13, 6).setY(2), 1); A(13.0, gAt(24, 31).setY(12), gAt(9, 6).setY(2.5));
+      A(13.0, gAt(-27, 30).setY(9), gAt(-11, 6).setY(3), 1); A(SW[0], gAt(-20, 33).setY(7.5), gAt(-7, 6).setY(4));
+      A(SW[0], hk(80, 60, 0), hk(0, 0, 0), 1); F(SFOV); A(SW[1], hk(80, 60, 0), hk(0, 0, 0));
+      A(SW[1], hk(92, 50, -16), hk(0, 5, 0), 1); A(30.0, hk(80, 43, -5), hk(0, 5, 0));
+      A(30.0, hk(74, 30, 17), hk(0, 6, 0), 1); A(34, hk(66, 27, 9), hk(0, 6, 0));
+      A(34, hk(88, 46, 8), hk(0, 0, 0), 1); A(NJ[0], hk(80, 42, 3), hk(0, 0, 0));
+      A(NJ[0], hk(80, 60, 0), hk(0, 0, 0), 1); A(NJ[2], hk(80, 60, 0), hk(0, 0, 0));
+      A(NJ[2], hk(98, 21, -4), hk(0, 14, 0), 1); A(data.duration, hk(86, 18, 2), hk(0, 14, 0));
+      K.tension = .5; return K;
+    }
     if (GD){
       const v5 = (s, R, y, u) => gAt(u, s).addScaledVector(caveD, R).setY(y), sb5 = (a, s, y) => bp(HERO_A + a, s, y), bt5 = (o, s, y) => botP.clone().addScaledVector(botO, o).addScaledVector(botT, s).setY(y), st5 = G.star;
       // الهوك: الجزيرة تحت الغيوم السودا
@@ -1497,7 +1521,7 @@ const cp = new V3(), cl = new V3();
 function updateCamera(t, wall){
   const d = data.duration;
   herm(keys, Math.min(t, d), 'p', cp); herm(keys, Math.min(t, d), 'l', cl);
-  let fv = 50; if (duelDay() && t >= SW[0] && t < SW[1]){ fv = SFOV; sweepCam(t, cp, cl); } if (camera.fov !== fv){ camera.fov = fv; camera.updateProjectionMatrix(); }
+  let fv = 50; if (duelDay() && t >= SW[0] && t < SW[1]){ fv = SFOV; sweepCam(t, cp, cl); } if (D6 && t >= NJ[0] && t < NJ[2]){ fv = SFOV; newCam(shotOf(t), t, cp, cl); } if (camera.fov !== fv){ camera.fov = fv; camera.updateProjectionMatrix(); }
   if (t > d){ const tau = t - d, w = .035, ang = w*(tau - 1.6*(1 - Math.exp(-tau/1.6))); cp.applyAxisAngle(new V3(0,1,0), ang); }
   if (!stableNames()) cl.x += Math.sin(wall*.7)*.12, cl.y += Math.sin(wall*.9)*.08, cl.z += Math.cos(wall*.6)*.12;      // مع الأسماء الثابتة: ولا هزّة كاميرا
   const minY = Math.max(H(cp.x, cp.z), 0) + 1.2; if (cp.y < minY) cp.y = minY;
@@ -1532,9 +1556,9 @@ function tick(now){
   storm += ((data.stormMode ? 1 : 0) - storm) * Math.min(1, dt*1.4);
   // اليومي: من الثانية 6 السما بتميل للغروب الداكن والموج والريح بيعلوا شوي، وبترجع تفتح شوي وقت الدعوة
   const ts = story4(t), gk = Math.max(gustK(ts), 0);
-  const s5 = GD ? sm(15.8, 18, t)*(1 - .5*sm(19.8, 20.6, t)) + .6*sm(33.8, 35, t)*(1 - sm(39.6, 40.4, t)) : 0;
-  blueK = GD ? .4 + .35*s5 : duelDay() ? .34 + .3*sm(2.8, 5.5, ts) - .22*sm(6, 7, ts) + .28*sm(18.8, 20.2, ts)*(1 - .6*sm(22.8, 24, ts)) : supplyDay() ? .12 + .5*sm(rt(6.8), rt(8.2), t)*(1 - .75*sm(rt(9.8), rt(11), t)) + .5*sm(rt(15.8), rt(17.2), t) : caveDay() ? .3 + .6*sm(rt(5.6), rt(9), t) : 0;
-  const dusk = GD ? .15 + .27*s5 : duelDay() ? .12 + .14*sm(2.8, 5.5, ts) - .1*sm(6, 7, ts) + .2*sm(18.8, 20.2, ts)*(1 - .6*sm(22.8, 24, ts)) : supplyDay() ? .16*sm(rt(15.8), rt(17), t) : caveDay() ? .12*sm(rt(11.5), rt(13), t) : story() ? .42 * sm(rt(6), rt(7.4), t) * (1 - .55*sm(rt(14), rt(15.4), t)) : daily() ? .7 * sm(rt(6), rt(7.6), t) * (1 - .5*sm(rt(10.2), rt(12), t)) : 0;
+  const s5 = D6 ? 0 : GD ? sm(15.8, 18, t)*(1 - .5*sm(19.8, 20.6, t)) + .6*sm(33.8, 35, t)*(1 - sm(39.6, 40.4, t)) : 0;
+  blueK = D6 ? .8 - .5*warm6(t) : GD ? .4 + .35*s5 : duelDay() ? .34 + .3*sm(2.8, 5.5, ts) - .22*sm(6, 7, ts) + .28*sm(18.8, 20.2, ts)*(1 - .6*sm(22.8, 24, ts)) : supplyDay() ? .12 + .5*sm(rt(6.8), rt(8.2), t)*(1 - .75*sm(rt(9.8), rt(11), t)) + .5*sm(rt(15.8), rt(17.2), t) : caveDay() ? .3 + .6*sm(rt(5.6), rt(9), t) : 0;
+  const dusk = D6 ? sky6(t) : GD ? .15 + .27*s5 : duelDay() ? .12 + .14*sm(2.8, 5.5, ts) - .1*sm(6, 7, ts) + .2*sm(18.8, 20.2, ts)*(1 - .6*sm(22.8, 24, ts)) : supplyDay() ? .16*sm(rt(15.8), rt(17), t) : caveDay() ? .12*sm(rt(11.5), rt(13), t) : story() ? .42 * sm(rt(6), rt(7.4), t) * (1 - .55*sm(rt(14), rt(15.4), t)) : daily() ? .7 * sm(rt(6), rt(7.6), t) * (1 - .5*sm(rt(10.2), rt(12), t)) : 0;
   const sk = Math.max(storm, dusk);
   waveT += dt*(1 + gk*.4); U.uTime.value = waveT; U.uStorm.value = sk;
   // الشمس تغيب ببطء
@@ -1551,6 +1575,7 @@ function tick(now){
   mixC(sun.color, 'sunLC', sk); sun.intensity = mixN('sunLI', sk) * lerp(1, .8, clamp(t/D));
   mixC(fillL.color, 'fillC', sk); fillL.intensity = mixN('fillI', sk);
   sun.position.copy(U.uSunDir.value).multiplyScalar(160); sun.target.position.set(0,0,0);
+  const w6 = D6 ? mood6(t) : 0, rk = Math.max(storm, D6 && !shotOf(t) ? rain6(t) : 0);
   // برق
   let fl = 0;
   if (storm > .3){
@@ -1561,7 +1586,7 @@ function tick(now){
   hemi.intensity = mixN('hemiI', sk) + fl * 1.4;
   // غيوم
   clouds.children.forEach(s => { mixC(s.material.color, 'cloud', sk); s.material.opacity = .75 * (1 - sk*.6); });
-  stormClouds.children.forEach(s => { s.material.opacity = .92 * storm; s.material.color.setRGB(.17 + fl*.5, .19 + fl*.5, .22 + fl*.55); });
+  stormClouds.children.forEach(s => { s.material.opacity = .92 * Math.max(storm, D6 ? .55*sky6(t) : 0); s.material.color.setRGB(.17 + fl*.5, .19 + fl*.5, .22 + fl*.55); });
   clouds.rotation.y = wall * .004; stormClouds.rotation.y = wall * .02;
   // البطل
   const hu = hero.userData, fk = .85 + .1*Math.sin(wall*11)*Math.sin(wall*7.3) + .05*Math.sin(wall*23) - storm*.25*Math.max(0, Math.sin(wall*17)*Math.sin(wall*5));
@@ -1571,14 +1596,14 @@ function tick(now){
   for (const p of palms){ const amp = lerp(.035, .2, Math.max(storm, dusk*.5, gk*.45)); p.crown.rotation.z = Math.sin((gk ? windT*.8 : wall)*1.3 + p.ph)*amp + storm*.22 + gk*.09; p.crown.rotation.x = Math.sin(wall*1.1 + p.ph*2)*amp*.6; p.g.rotation.z = Math.sin(wall*.9 + p.ph)*amp*.15 + storm*.05; }
   // طيور
   birdMat.opacity = 1 - storm; birds.forEach(b => {
-    b.m.visible = storm < .95 && !(GD && shotOf(t) === 'rows');
+    b.m.visible = storm < .95 && !D6 && !(GD && shotOf(t) === 'rows');
     const a = b.ph + wall*b.sp, y = Math.sin(wall*b.f + b.ph)*.55;
     b.m.position.set(Math.cos(a)*b.r, b.h + Math.sin(wall*.5 + b.ph)*2, Math.sin(a)*b.r); b.m.rotation.y = -a;
     const p = b.m.geometry.attributes.position.array;
     p.set([0,0,.3, 0,0,-.3, -1.2,y,-.1, 0,0,-.3, 0,0,.3, 1.2,y,-.1]); b.m.geometry.attributes.position.needsUpdate = true;
   });
   // مطر
-  rain.visible = storm > .02; rain.material.opacity = .55 * storm;
+  rain.visible = rk > .02; rain.material.opacity = .55 * rk;
   if (rain.visible){
     const vy = 42, vx = 11, vz = 4;
     for (let i = 0; i < RN; i++){
@@ -1611,10 +1636,10 @@ function tick(now){
         if (hit(rt(6.9))) SND.chest(); if (hit(rt(6.9)) || hit(rt(9.4))) SND.whoosh(); if (!data.mix && hit(rt(9.95))) SND.thunder(.5); if (hit(rt(farFlash[0][0])) || hit(rt(farFlash[1][0]))) SND.thunder(.35); }
       if (supplyDay()){ const hit = x => x > pt && x <= t; if (hit(rt(10.7))) SND.chest(); for (const [x] of flashes()) if (hit(rt(x))) SND.thunder(.35);
         if (T && T.boost) for (const it of T.boost.own) if (it.bo < 8 && hit(landAt(it) + .1)) SND.knock(.8); }
-      if (duelDay()){ const ps = story4(pt), hit = x => x > ps && x <= ts; for (const [x] of flashes()) if (hit(x)) SND.thunder(.32); if (hit(HIT)) SND.thunder(.75); if (GD) gameSfx(x => x > pt && x <= t); else { if (pt < 29.6 && t >= 29.6) SND.falcon(); for (const x of [31.62, 33.6]) if (pt < x && t >= x) SND.glass(); } for (const x of [17.8, 18.15, 18.5, 18.85, 23.2, 23.45, 23.7, 23.95, 24.2, 24.45]) if (hit(x)) SND.knock(.8); }
+      if (duelDay()){ const ps = story4(pt), hit = x => x > ps && x <= ts; if (!D6) for (const [x] of flashes()) if (hit(x)) SND.thunder(.32); if (hit(HIT)) SND.thunder(.75); if (D6) sfx6(x => x > pt && x <= t); else if (GD) gameSfx(x => x > pt && x <= t); else { if (pt < 29.6 && t >= 29.6) SND.falcon(); for (const x of [31.62, 33.6]) if (pt < x && t >= x) SND.glass(); } for (const x of [17.8, 18.15, 18.5, 18.85, 23.2, 23.45, 23.7, 23.95, 24.2, 24.45]) if (hit(x)) SND.knock(.8); }
       if (T && T.star && chestDay()) for (let k = 0; k < 3; k++){ const x = guardAt() + k*guardGap() + .4; if (x > pt && x <= t) SND.pluck(); }
     }
-    SND.update({dt, wall, storm, dusk:Math.max(dusk, gk*.6), near:1 - clamp((camera.position.y - 3)/70), heroNear:1 - clamp((camera.position.distanceTo(hp) - 4)/14)});
+    SND.update({dt, wall, storm, rain:D6 ? rain6(t) : 0, dusk:Math.max(dusk, gk*.6), near:1 - clamp((camera.position.y - 3)/70), heroNear:1 - clamp((camera.position.distanceTo(hp) - 4)/14)});
   } catch(e){ console.warn('audio', e); }
   if (playing || document.activeElement !== scrub){ scrub.max = D; scrub.value = Math.min(t, D); }
   timeEl.textContent = `${Math.min(t, D).toFixed(1)} / ${D} ث`;
