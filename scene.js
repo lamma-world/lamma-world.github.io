@@ -1885,7 +1885,7 @@ function openTent(it, far){
   h.append(el('bdi', 'plate', it.t.name), closeBtn()); row('المنطقة', it.beach ? 'الشط' : 'الجبل'); row('يوم الانضمام', `اليوم ${ORD[it.t.joinedDay] || it.t.joinedDay}`);
   const bars = el('div', 'lv'); for (let i = 0; i < 5; i++) bars.append(el('i', i < it.lv ? 'on' : ''));
   const K = KIT[it.beach ? 'beach' : 'mountain'].slice(0, it.lv); if (it.lv > 0 && (it.beach ? data.beachSupplyBoost : data.mountainWoodBoost)) K.push('ألواح خشب'); if (it.beach && data.beachWaveBarrier) K.push('حاجز الموج');
-  row('مستوى الحماية الحالي', [el('dd', '', layersTxt(it.lv)), bars, el('p', 'sm', K.length ? K.join(' + ') : 'أول طبقة حماية بتوصل الحلقة الجاية')], 1);
+  row('مستوى الحماية الحالي', [el('dd', '', layersTxt(it.lv)), bars, el('p', 'sm', K.length ? K.join(' + ') : data.finale ? 'وصل بآخر يوم' : 'أول طبقة حماية بتوصل الحلقة الجاية')], 1);
   const b = el('button', 'cta', 'نسخ رابط خيمتي'); b.type = 'button'; b.onclick = async () => { const u = linkOf(it), ok = await copy(u); b.textContent = ok ? 'انتسخ الرابط' : u; if (ok) setTimeout(() => { b.textContent = 'نسخ رابط خيمتي'; }, 2200); };
   sheet(h, dl, ...hook('card', it).flat().filter(Boolean), b); history.replaceState(null, '', '?user=' + encodeURIComponent(uniq(it.t.name)));
 }
@@ -1893,9 +1893,9 @@ const clean = v => uniq(String(v).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u20
 const near2 = (a, b) => { if (Math.abs(a.length - b.length) > 2) return 9; let p = Array.from({length:b.length + 1}, (_, i) => i); for (let i = 1; i <= a.length; i++){ const n = [i]; for (let j = 1; j <= b.length; j++) n[j] = Math.min(p[j] + 1, n[j-1] + 1, p[j-1] + (a[i-1] === b[j-1] ? 0 : 1)); p = n; } return p[b.length]; };
 const like = (s, n) => T.items.map(it => { const u = uniq(it.t.name); return [it, u.startsWith(s) ? 0 : s.length > 2 && u.includes(s) ? 1 : s.length > 3 && near2(s, u) <= 2 ? 2 : 9]; }).filter(x => x[1] < 9).sort((a, b) => a[1] - b[1]).slice(0, n).map(x => x[0]);
 function missing(s){
-  select(null); const h = el('header'), a = el('a', 'cta', 'افتح صفحتنا عإنستغرام'); h.append(el('h2', '', 'خيمتك لسا مش مبنية!'), closeBtn()); a.href = 'https://www.instagram.com/lamma.world/'; a.target = '_blank'; a.rel = 'noopener';
-  const L = like(s, 3), kids = [h, el('p', '', 'تابع الصفحة واكتب بالتعليق: تم + شط أو جبل')]; if (L.length){ const r = el('div', 'alt'); for (const it of L){ const b = el('button', '', it.t.name); b.type = 'button'; b.onclick = () => openTent(it, true); r.append(b); } kids.push(el('p', 'sm', 'أو يمكن قصدك:'), r); }
-  kids.push(el('p', 'sm', 'كتبت تعليقك؟ خيمتك بتطلع هون مع الحلقة الجاية.'), a); sheet(...kids);
+  select(null); const h = el('header'), a = el('a', 'cta', 'افتح صفحتنا عإنستغرام'); h.append(el('h2', '', data.finale ? 'هالاسم مش من المسافرين' : 'خيمتك لسا مش مبنية!'), closeBtn()); a.href = 'https://www.instagram.com/lamma.world/'; a.target = '_blank'; a.rel = 'noopener';
+  const L = like(s, 3), kids = [h, el('p', '', data.finale ? `الرحلة خلصت مع ${T.items.length} مسافر. تأكد من كتابة اليوزر.` : 'تابع الصفحة واكتب بالتعليق: تم + شط أو جبل')]; if (L.length){ const r = el('div', 'alt'); for (const it of L){ const b = el('button', '', it.t.name); b.type = 'button'; b.onclick = () => openTent(it, true); r.append(b); } kids.push(el('p', 'sm', 'أو يمكن قصدك:'), r); }
+  if (!data.finale) kids.push(el('p', 'sm', 'كتبت تعليقك؟ خيمتك بتطلع هون مع الحلقة الجاية.')); kids.push(a); sheet(...kids);
 }
 function search(v){ const s = clean(v); E('hints').hidden = true; if (!s){ E('q').focus(); return say('اكتب يوزرك أول'); } E('q').blur(); const it = T.items.find(x => uniq(x.t.name) === s); it ? openTent(it, true) : missing(s); }
 E('find').addEventListener('submit', e => { e.preventDefault(); search(E('q').value); });
@@ -1922,7 +1922,7 @@ let fT = 0, fN = 0, warm = 0; WEB.perf = ms => { if (ms > 250 || ++warm < 25) re
 /* ---------- البدء ---------- */
 function start(){
   data = sanitize(DEFAULT); t = +data.webAt || (duelDay() ? 28.4 : data.duration*.62); const c = counts();
-  const stat = E('stat'), num = (n, s) => [el('b', '', n), s]; stat.append(...num(c.all, ' مسافر'), el('i', '', '|'), ...(data.daysLeft > 0 ? ['باقي ', el('b', '', daysTxt(data.daysLeft)), ' للعاصفة'] : ['العاصفة اليوم!']));
+  const stat = E('stat'), num = (n, s) => [el('b', '', n), s]; stat.append(...num(c.all, ' مسافر'), el('i', '', '|'), ...(data.finale ? ['الناجي: ', el('b', '', '1')] : data.daysLeft > 0 ? ['باقي ', el('b', '', daysTxt(data.daysLeft)), ' للعاصفة'] : ['العاصفة اليوم!']));
   const fonts = document.fonts ? Promise.all(['700 40px "Readex Pro"'].map(f => document.fonts.load(f))) : Promise.resolve();
   Promise.race([fonts, new Promise(r => setTimeout(r, 2500))]).catch(() => {}).then(() => {
     buildTravelers(); palms.forEach(q => { q.g.visible = true; }); plug(); resize(); const v = view('all'); Object.assign(S, {r:v.r*1.3, az:v.az + .7, pol:v.pol - .12}); S.t.copy(v.t); lensKey = '';
